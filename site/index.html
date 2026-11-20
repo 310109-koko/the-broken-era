@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171b18">
+  <meta name="description" content="失序紀元：從邊境小城出發，重塑大崩壞後的世界。單機優先的策略經營 RPG。">
+  <title>失序紀元 — The Broken Era</title>
+  <style>
+    :root{color-scheme:dark;--ink:#e8e0ca;--muted:#a5a591;--gold:#d2b978;--panel:#222822;--line:#3b443a;--green:#7d9b6d}
+    *{box-sizing:border-box}body{margin:0;background:#171b18;color:var(--ink);font:16px/1.65 "Noto Sans TC","Microsoft JhengHei",sans-serif}
+    a{color:var(--gold)}.wrap{width:min(1120px,92vw);margin:auto}.hero{padding:62px 0 42px;background:radial-gradient(ellipse at 75% 25%,#344333 0,transparent 48%),linear-gradient(130deg,#202720,#171b18 65%);border-bottom:1px solid var(--line)}
+    .eyebrow{letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-size:.78rem}.hero h1{font-size:clamp(2.5rem,7vw,5rem);line-height:1.07;margin:.3em 0}.hero p{max-width:700px;color:#c3c4b3;font-size:1.1rem}.tag{display:inline-block;border:1px solid #718064;color:#d8dfc8;border-radius:99px;padding:4px 12px;font-size:.82rem;margin:10px 8px 0 0}
+    main{padding:32px 0 70px}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:20px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}.card h2{margin:0 0 14px;font-size:1.25rem}.muted{color:var(--muted)}.demo-head{display:flex;justify-content:space-between;gap:16px;align-items:center}.stats{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.stat{background:#171d18;border:1px solid var(--line);border-radius:7px;padding:7px 10px;color:#d9d4c1;font-size:.9rem}.map{display:grid;grid-template-columns:repeat(9,minmax(24px,1fr));gap:4px;margin-top:15px}.tile{aspect-ratio:1;border:1px solid #ffffff22;border-radius:5px;cursor:pointer;position:relative;display:grid;place-items:center;font-size:clamp(.65rem,1.3vw,.92rem);transition:transform .12s,border .12s}.tile:hover{transform:translateY(-2px);border-color:#f3d889}.grass{background:#59784d}.forest{background:#345d43}.mountain{background:#77766e}.river{background:#3f718d}.waste{background:#8b7550}.town:after{content:"✦";color:#ffe39a;font-size:1.5rem;text-shadow:0 1px 5px #000}.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:13px;color:var(--muted);font-size:.82rem}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}.selected{color:#f1d88e;min-height:1.6em}.button{background:#526448;border:1px solid #95a579;border-radius:7px;padding:9px 14px;color:#fff5da;cursor:pointer;font:inherit}.button:hover{background:#657956}.button:disabled{opacity:.45;cursor:default}.features{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.feature{padding:12px;background:#191f1a;border-radius:8px}.feature strong{display:block;color:#d9c58d}.roadmap{padding-left:1.2em}.roadmap li{padding:3px 0}.done{color:#a7c28c}.todo{color:#b4b3a4}footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);font-size:.9rem}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding-top:42px}.demo-head{align-items:flex-start;flex-direction:column}.map{gap:3px}}
+  </style>
+</head>
+<body>
+  <header class="hero"><div class="wrap">
+    <div class="eyebrow">A city-building strategy RPG</div>
+    <h1>失序紀元</h1><div class="eyebrow">THE BROKEN ERA</div>
+    <p>大崩壞後，七大王國只剩下歷史的回聲。從一座缺糧少木的邊境小城開始，建設家園、掌握資源，讓你的選擇改變世界。</p>
+    <span class="tag">單機策略經營 RPG</span><span class="tag">Python · Pygame</span><span class="tag">持續開發中</span>
+  </div></header>
+  <main class="wrap"><div class="grid">
+    <section class="card" aria-labelledby="demo-title">
+      <div class="demo-head"><div><h2 id="demo-title">邊境城簡易原型</h2><div class="muted">點選地圖格查看地形，推進日期體驗初步城市循環。</div></div><button class="button" id="next-day">推進一天 →</button></div>
+      <div class="stats" id="stats" aria-live="polite"></div><div class="map" id="map" aria-label="周圍地形地圖"></div>
+      <div class="legend"><span><i class="grass"></i>草地</span><span><i class="forest"></i>森林</span><span><i class="mountain"></i>山地</span><span><i class="river"></i>河流</span><span><i class="waste"></i>荒地</span></div>
+      <p class="selected" id="selection" aria-live="polite">灰燼邊城：選取一格開始探索。</p>
+    </section>
+    <aside class="card"><h2>世界與玩法願景</h2><p class="muted">這是一款從城市日常一路延伸到世界政治的經營 RPG。居民有自己的需求與職業；國家會追求利益、結盟或競爭；市場價格也會隨供需改變。</p>
+      <div class="features"><div class="feature"><strong>城市建設</strong><span class="muted">生產、維護、升級</span></div><div class="feature"><strong>居民生活</strong><span class="muted">需求、工作、成長</span></div><div class="feature"><strong>世界外交</strong><span class="muted">七國、貿易、盟約</span></div><div class="feature"><strong>事件與科技</strong><span class="muted">選擇帶來長期影響</span></div></div>
+      <h2 style="margin-top:24px">開發進度</h2><ol class="roadmap"><li class="done">基本架構、主選單與地圖</li><li class="todo">人口、資源、建築與時間模擬</li><li class="todo">NPC、國家與外交</li><li class="todo">事件、科技與經濟</li><li class="todo">存讀檔、平衡與介面優化</li></ol>
+    </aside>
+  </div></main>
+  <footer><div class="wrap">《失序紀元 The Broken Era》— 單機優先，未來評估多人連線。瀏覽器頁面是專案展示與輕量原型；完整遊戲以 Python/Pygame 桌面版本開發。</div></footer>
+  <script>
+    // 使用固定地形配置，讓展示頁每次載入都有一致、可辨識的地圖。
+    const terrain = [
+      ["草地","森林","草地","山地","山地","森林","草地","荒地","草地"],
+      ["森林","森林","草地","草地","山地","草地","河流","草地","荒地"],
+      ["草地","草地","荒地","森林","草地","草地","河流","森林","草地"],
+      ["山地","森林","草地","草地","城鎮","草地","河流","草地","草地"],
+      ["草地","河流","河流","草地","森林","草地","草地","荒地","山地"],
+      ["荒地","草地","森林","草地","草地","山地","草地","森林","草地"],
+      ["草地","草地","山地","森林","草地","草地","荒地","草地","森林"]
+    ];
+    const className = {草地:"grass",森林:"forest",山地:"mountain",河流:"river",荒地:"waste",城鎮:"grass town"};
+    let day = 1, food = 180, wood = 90, stone = 55, iron = 30, gold = 75;
+    const stats = document.querySelector("#stats"), map = document.querySelector("#map"), selection = document.querySelector("#selection");
+    function renderStats(){stats.innerHTML = [`第 ${day} 日`,`人口 120`,`糧食 ${food}`,`木材 ${wood}`,`石材 ${stone}`,`鐵礦 ${iron}`,`黃金 ${gold}`].map(x=>`<span class="stat">${x}</span>`).join("")}
+    // 巢狀 for 逐列建立格子，再逐格設定地形樣式與點選資訊。
+    for(let y=0;y<terrain.length;y++){
+      for(let x=0;x<terrain[y].length;x++){
+        const kind=terrain[y][x], cell=document.createElement("button");
+        cell.className=`tile ${className[kind]}`; cell.type="button"; cell.setAttribute("aria-label",`${x+1}列 ${y+1}行，${kind}`);
+        if(kind!=="城鎮") cell.textContent=kind==="森林"?"♣":kind==="山地"?"▲":kind==="河流"?"≈":kind==="荒地"?"·":"";
+        else cell.title="灰燼邊城";
+        cell.addEventListener("click",()=>{selection.textContent=kind==="城鎮"?"灰燼邊城：你的新領地。":`地形：${kind}。未來可在此建造與採集資源。`}); map.appendChild(cell);
+      }
+    }
+    document.querySelector("#next-day").addEventListener("click",()=>{day++;food=Math.max(0,food-8);renderStats();selection.textContent=food===0?"糧食耗盡！人口需求系統將在後續階段加入。":`第 ${day} 日開始。糧食消耗 8，接下來可以規劃城市建設。`});
+    renderStats();
+  </script>
+</body>
+</html>
