@@ -39,3 +39,9 @@
 
 - 目前已觀察到的 Python 是 `C:\msys64\ucrt64\bin\python.exe`，沒有 `pip`；該環境也未安裝 Pygame。曾嘗試安裝需求，但無法在該直譯器中執行 pip。
 - **適用範圍：** 本機測試與啟動說明。變更執行環境或找到可用 Pygame 安裝後，應重新驗證第一階段介面與互動，並更新本紀錄。
+
+## GitHub Pages 發布經驗
+
+- **結論：** 新建的 GitHub 儲存庫首次使用 `actions/configure-pages` 時，若 Pages 尚未設定，工作流程會因找不到 Pages site 而失敗。先將儲存庫 Pages publishing source 設為 GitHub Actions，再重跑 workflow 即可部署。
+- **適用範圍：** 新儲存庫初次啟用 GitHub Pages；後續相同專案推送 `main` 會由 Actions workflow 自動發布 `site/`。
+- **發布位置：** 儲存庫 <https://github.com/310109-koko/the-broken-era>；網站 <https://310109-koko.github.io/the-broken-era/>。已確認部署 workflow 成功且頁面 HTTP 200。

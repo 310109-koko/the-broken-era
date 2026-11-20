@@ -114,6 +114,13 @@
 - [ ] 完整操作遊戲流程並修正已知問題，確認具備可持續遊玩的基本體驗。
 - [ ] 更新操作說明與專案文件。
 
+## GitHub 與展示頁發布狀態
+
+- 公開儲存庫：<https://github.com/310109-koko/the-broken-era>
+- GitHub Pages 網站：<https://310109-koko.github.io/the-broken-era/>
+- Pages 已啟用 GitHub Actions 發布；推送到 `main` 會發布 `site/`。
+- 初次部署曾因 Pages source 未設定而失敗；改設為 Actions 後重跑成功。此網站是專案介紹與簡易瀏覽器原型，完整 Python/Pygame 遊戲仍在開發中。
+
 ## 目前專案結構
 
 ```text

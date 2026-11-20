@@ -4,6 +4,8 @@
 
 GitHub Pages 展示頁包含一個輕量互動原型，並由 GitHub Actions 自動發布 `site/` 目錄。瀏覽器原型用於專案展示；完整遊戲仍以 Python/Pygame 桌面版本開發。
 
+展示網站：[https://310109-koko.github.io/the-broken-era/](https://310109-koko.github.io/the-broken-era/)
+
 ## 執行
 
 ```powershell
