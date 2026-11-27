@@ -68,6 +68,8 @@ SHORTAGE = GameEvent(
     ),
 )
 
+EVENTS_BY_KEY = {event.key: event for event in (CARAVAN, RAIDERS, SHORTAGE)}
+
 
 def roll_daily_event(city: City, rng: random.Random) -> GameEvent | None:
     """按條件和機率抽取至多一件事件；新事件間隔至少三個遊戲日。"""

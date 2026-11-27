@@ -63,7 +63,7 @@ class MapView:
                     else "學院" if self.technology_mode
                     else "世界" if self.world_map_mode else "城市")
         self._text(surface, small_font,
-                   f"空白鍵：結算一天  |  W：世界地圖  D：外交  M：市場  T：研究  |  Esc：回主選單",
+                   f"空白鍵：結算一天  |  W：世界圖 D：外交 M：市場 T：研究 | F5：存檔 F9：讀檔 | Esc：返回",
                    (54, 76), (190, 198, 183))
 
         if self.world_map_mode:

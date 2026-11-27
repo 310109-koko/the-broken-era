@@ -32,6 +32,11 @@ python -m unittest discover -s tests -v
 python -m compileall -q src tests
 ```
 
+## 桌面版存檔與研究
+
+- 遊戲中按 F5 將目前城市、居民、建築、國家外交、資源價格、科技和待處理事件存至 `saves/ash-city.json`。
+- 按 F9 讀取該存檔；研究用 T 開啟學院面板，按空白鍵推進研究日數。
+
 ## 開發階段
 
 1. 基本架構、主選單與地圖（目前）

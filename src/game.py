@@ -1,5 +1,6 @@
 """Pygame 主迴圈與畫面狀態管理。"""
 import random
+from pathlib import Path
 import pygame
 from . import state
 from .city import City
@@ -12,6 +13,7 @@ from .input_handler import action_for
 from .npc import advance_nations
 from .time_system import advance_day
 from .technology import advance_research, start_research
+from .save_system import SaveFormatError, load_game as load_saved_game, save_game
 from .world import create_map
 from .ui.menu import MenuView
 from .ui.map_view import MapView
@@ -34,6 +36,7 @@ class Game:
         self.market = MarketState()
         self.tiles = create_map()
         self.rng = random.Random(2026)
+        self.save_path = Path("saves/ash-city.json")
         self.message = "選建築，再點符合地形的地圖格。"
         self.screen_state = state.MENU
 
@@ -77,6 +80,29 @@ class Game:
                         self.city.last_report.append(nation_log[0])
                         if not pending_event:
                             self.message = nation_log[0]
+            elif action == "save_game":
+                try:
+                    save_game(self.save_path, self.city, self.world, self.market,
+                              self.rng, self.map_view.pending_event)
+                    self.message = f"已存檔：{self.save_path}。"
+                except (OSError, ValueError) as error:
+                    self.message = f"存檔失敗：{error}"
+            elif action == "load_game":
+                try:
+                    loaded = load_saved_game(self.save_path)
+                    self.city, self.world, self.market = loaded.city, loaded.world, loaded.market
+                    self.rng.setstate(loaded.rng_state)
+                    self.map_view.set_pending_event(loaded.pending_event)
+                    self.map_view.world_tiles = None
+                    self.map_view.selected = None
+                    self.map_view.selected_country = None
+                    self.map_view.diplomacy_mode = False
+                    self.map_view.market_mode = False
+                    self.map_view.world_map_mode = False
+                    self.map_view.technology_mode = False
+                    self.message = f"已讀取王都存檔：第 {self.city.day} 日。"
+                except (OSError, SaveFormatError) as error:
+                    self.message = f"讀檔失敗：{error}"
             elif action == "toggle_diplomacy":
                 self.map_view.toggle_diplomacy()
                 self.message = "已切換外交面板。" if self.map_view.diplomacy_mode else "已返回城市面板。"
