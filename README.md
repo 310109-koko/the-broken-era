@@ -24,6 +24,13 @@ python main.py
 - 按「結束今日」推進日期；每天結算城民糧食消耗、農田收成、木材生產與金幣維護。
 - 右上角和側欄會同步顯示國庫，帝國紀事會記錄你的行動。
 
+## 模型測試
+
+```powershell
+python -m unittest discover -s tests -v
+python -m compileall -q src tests
+```
+
 ## 開發階段
 
 1. 基本架構、主選單與地圖（目前）

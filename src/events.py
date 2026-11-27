@@ -1,0 +1,102 @@
+"""依城市狀態抽取事件，並以玩家選項結算資源與民心。"""
+from dataclasses import dataclass
+import random
+
+from .buildings import Building
+from .city import City
+from .population import food_demand
+from .resources import add, spend
+
+
+@dataclass(frozen=True)
+class EventOption:
+    key: str
+    label: str
+    costs: dict[str, float]
+    gains: dict[str, float]
+    stability_delta: int
+    result: str
+
+
+@dataclass(frozen=True)
+class GameEvent:
+    key: str
+    title: str
+    description: str
+    options: tuple[EventOption, ...]
+
+
+CARAVAN = GameEvent(
+    key="caravan",
+    title="商隊抵達",
+    description="一支北境商隊帶著糧食和木材來到灰燼邊城，商人正等候王室開價。",
+    options=(
+        EventOption("buy_food", "購買糧食 20（黃金 -8）", {"黃金": 8}, {"糧食": 20}, 1,
+                    "你以 8 枚黃金向商隊買下糧食，城中存糧增加 20。"),
+        EventOption("sell_wood", "出售木材 10（黃金 +12）", {"木材": 10}, {"黃金": 12}, 0,
+                    "商隊買下 10 單位木材，國庫收入 12 枚黃金。"),
+        EventOption("dismiss", "婉拒交易", {}, {}, 0, "你婉拒這次交易，商隊在日落前離開。"),
+    ),
+)
+
+RAIDERS = GameEvent(
+    key="raiders",
+    title="邊境劫掠",
+    description="守衛發現一夥劫掠者正逼近城外的木材車隊。你要調度軍需，還是保存實力？",
+    options=(
+        EventOption("pay_guard", "支付守衛軍餉（黃金 -8）", {"黃金": 8}, {}, 3,
+                    "守衛獲得增援，成功護送車隊返回；民心提升。"),
+        EventOption("mobilize", "召集民兵（糧食 -12）", {"糧食": 12}, {}, 1,
+                    "民兵守住城外道路，糧食 -12。"),
+        EventOption("yield_wood", "交出木材 8，避免傷亡", {"木材": 8}, {}, -1,
+                    "你交出 8 單位木材換取和平，城民免於傷亡。"),
+    ),
+)
+
+SHORTAGE = GameEvent(
+    key="shortage",
+    title="糧倉告急",
+    description="存糧已接近短期口糧需求。商人願意提供緊急補給，工匠也能協助開倉調度。",
+    options=(
+        EventOption("buy_reserve", "向商人購糧 24（黃金 -10）", {"黃金": 10}, {"糧食": 24}, 2,
+                    "你以 10 枚黃金購得 24 單位糧食，緩解了眼前短缺。"),
+        EventOption("open_silo", "動用木料修復舊糧窖（木材 -5，糧食 +12）",
+                    {"木材": 5}, {"糧食": 12}, 1,
+                    "工匠修復舊糧窖，找回 12 單位封存糧食。"),
+        EventOption("ration", "發布配給令（民心 -4）", {}, {}, -4,
+                    "你發布短期配給令，城中糧食仍緊，但糧倉獲得喘息時間。"),
+    ),
+)
+
+
+def roll_daily_event(city: City, rng: random.Random) -> GameEvent | None:
+    """按條件和機率抽取至多一件事件；新事件間隔至少三個遊戲日。"""
+    if city.day - city.last_event_day < 3:
+        return None
+
+    food_warning = food_demand(city.residents) * 2
+    # 事件候選依糧食危機、邊境防衛與市場條件排序；僅遍歷目前符合條件的事件。
+    candidates: list[tuple[bool, float, GameEvent]] = [
+        (city.resources.get("糧食", 0) <= food_warning, 0.22, SHORTAGE),
+        (city.day >= 7 and city.defense_score < 12, 0.08, RAIDERS),
+        (any(building.kind == "市場" for building in city.buildings), 0.10, CARAVAN),
+    ]
+    for eligible, chance, event in candidates:
+        if eligible and rng.random() < chance:
+            city.last_event_day = city.day
+            return event
+    return None
+
+
+def resolve_event(city: City, event: GameEvent, option_key: str) -> tuple[bool, str]:
+    """原子支付選項成本，再套用效果；資源不足時保留事件等待玩家選擇。"""
+    option = next((item for item in event.options if item.key == option_key), None)
+    if option is None:
+        return False, "找不到這項事件選擇。"
+    if not spend(city.resources, option.costs):
+        return False, "資源不足，無法採取這項行動。"
+    # for 迴圈將通過支付檢查的事件獎勵加回城市庫存，避免成本與獎勵部分套用。
+    for resource, amount in option.gains.items():
+        add(city.resources, resource, amount)
+    city.stability = max(0, min(100, city.stability + option.stability_delta))
+    return True, option.result

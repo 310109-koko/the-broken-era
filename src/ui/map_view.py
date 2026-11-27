@@ -5,6 +5,7 @@ from ..city import City
 from ..countries import WorldDiplomacy
 from ..diplomacy import relation_label
 from ..economy import MarketState, TRADEABLE_RESOURCES
+from ..events import GameEvent
 from ..population import house_capacity
 from ..region_map import PLAYER_REGION, WorldTile, create_world_map
 from ..resources import display_amount
@@ -19,6 +20,8 @@ class MapView:
         self.diplomacy_mode = False
         self.world_map_mode = False
         self.market_mode = False
+        self.pending_event: GameEvent | None = None
+        self.event_buttons: list[Button] = []
         self.selected_country: str | None = None
         self.selected_world_tile: tuple[int, int] | None = None
         self.world_tiles: list[list[WorldTile]] | None = None
@@ -76,6 +79,49 @@ class MapView:
         if city.last_report:
             self._text(surface, small_font, " · ".join(city.last_report[:2])[:55],
                        (360, 113), (193, 203, 180))
+        if self.pending_event:
+            self._draw_event_overlay(surface, font, small_font)
+
+    def set_pending_event(self, event: GameEvent | None) -> None:
+        self.pending_event = event
+        self.event_buttons = []
+        if event:
+            # for 迴圈依事件選項建立按鈕，玩家的選擇會回傳事件模型結算。
+            for index, option in enumerate(event.options):
+                self.event_buttons.append(Button(pygame.Rect(300, 350 + index * 52, 600, 42), option.label))
+
+    def _draw_event_overlay(self, surface: pygame.Surface, font: pygame.font.Font,
+                            small_font: pygame.font.Font) -> None:
+        event = self.pending_event
+        if event is None:
+            return
+        shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        shade.fill((8, 10, 8, 205))
+        surface.blit(shade, (0, 0))
+        card = pygame.Rect(220, 132, 760, 396)
+        pygame.draw.rect(surface, (34, 40, 34), card, border_radius=12)
+        pygame.draw.rect(surface, (190, 166, 106), card, 2, border_radius=12)
+        self._text(surface, font, event.title, (260, 164), (241, 220, 170))
+        # 逐字累積事件說明並在超過卡片寬度時換行，避免繁體中文敘述超出面板。
+        lines: list[str] = []
+        line = ""
+        for character in event.description:
+            candidate = line + character
+            if small_font.size(candidate)[0] > 670 and line:
+                lines.append(line)
+                line = character
+            else:
+                line = candidate
+        if line:
+            lines.append(line)
+        for index, text in enumerate(lines[:3]):
+            self._text(surface, small_font, text, (260, 218 + index * 25), (218, 215, 196))
+        self._text(surface, small_font, "選擇一項處置；資源不足時可改選其他方案。",
+                   (260, 308), (186, 192, 174))
+        mouse = pygame.mouse.get_pos()
+        # for 迴圈繪製可用處置，讓事件持續等待玩家作出明確決定。
+        for button in self.event_buttons:
+            button.draw(surface, small_font, mouse)
 
     def _draw_city_map(self, surface: pygame.Surface, small_font: pygame.font.Font,
                        city: City, tiles: list[list[str]]) -> None:
@@ -272,6 +318,12 @@ class MapView:
 
     def click(self, position: tuple[int, int], tiles: list[list[str]],
               world: WorldDiplomacy) -> dict[str, object] | None:
+        if self.pending_event:
+            # for 迴圈只接受事件卡片上的選項，阻止遮罩下的地圖操作穿透。
+            for index, button in enumerate(self.event_buttons):
+                if button.clicked(position):
+                    return {"action": "resolve_event", "option": self.pending_event.options[index].key}
+            return None
         if self.diplomacy_mode:
             if self.trade_button.clicked(position):
                 return {"action": "diplomacy", "kind": "trade", "nation": self.selected_country}

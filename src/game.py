@@ -7,6 +7,7 @@ from .buildings import construct, building_at, upgrade
 from .countries import create_world
 from .diplomacy import player_diplomatic_action
 from .economy import MarketState, trade
+from .events import resolve_event, roll_daily_event
 from .input_handler import action_for
 from .npc import advance_nations
 from .time_system import advance_day
@@ -54,13 +55,22 @@ class Game:
             if action == "back":
                 self.screen_state = state.MENU
             elif action == "advance_day":
+                if self.map_view.pending_event:
+                    self.message = "請先選擇事件處置，再推進下一日。"
+                    return
                 advance_day(self.city, self.rng)
                 self.market.update(self.city.resources)
                 self.message = self.city.last_report[0] if self.city.last_report else "新的一天開始了。"
+                pending_event = roll_daily_event(self.city, self.rng)
+                if pending_event:
+                    self.map_view.set_pending_event(pending_event)
+                    self.message = f"事件發生：{pending_event.title}。請選擇處置。"
                 if (self.city.day - 1) % 7 == 0:
                     nation_log = advance_nations(self.world, self.city.resources.get("糧食", 0), self.rng)
                     if nation_log:
-                        self.message = nation_log[0]
+                        self.city.last_report.append(nation_log[0])
+                        if not pending_event:
+                            self.message = nation_log[0]
             elif action == "toggle_diplomacy":
                 self.map_view.toggle_diplomacy()
                 self.message = "已切換外交面板。" if self.map_view.diplomacy_mode else "已返回城市面板。"
@@ -151,3 +161,12 @@ class Game:
                     self.city, self.world, nation, str(result["resource"]), 10,
                     str(result["direction"]), self.market,
                 )
+        elif action == "resolve_event":
+            event = self.map_view.pending_event
+            if event is None:
+                self.message = "目前沒有待處理事件。"
+            else:
+                resolved, self.message = resolve_event(self.city, event, str(result["option"]))
+                if resolved:
+                    self.city.last_report.insert(0, self.message)
+                    self.map_view.set_pending_event(None)

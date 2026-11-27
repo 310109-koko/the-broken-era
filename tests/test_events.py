@@ -1,0 +1,55 @@
+"""事件抽取和資源結算的純模型測試。"""
+import random
+import unittest
+
+from src.buildings import Building
+from src.city import City
+from src.events import CARAVAN, RAIDERS, SHORTAGE, resolve_event, roll_daily_event
+
+
+class AlwaysRoll(random.Random):
+    def random(self) -> float:
+        return 0.0
+
+
+class EventTests(unittest.TestCase):
+    def test_shortage_event_depends_on_food_stock(self) -> None:
+        city = City(day=12)
+        city.resources["糧食"] = 0
+        self.assertIs(roll_daily_event(city, AlwaysRoll()), SHORTAGE)
+        self.assertEqual(city.last_event_day, city.day)
+
+    def test_caravan_requires_market_and_safe_border(self) -> None:
+        city = City(day=12, defense_posture="戒備")
+        city.buildings.append(Building("市場", (1, 1)))
+        self.assertIs(roll_daily_event(city, AlwaysRoll()), CARAVAN)
+
+    def test_raid_is_conditioned_by_low_defense(self) -> None:
+        city = City(day=12)
+        self.assertIs(roll_daily_event(city, AlwaysRoll()), RAIDERS)
+
+    def test_event_cooldown_prevents_daily_chain(self) -> None:
+        city = City(day=12, last_event_day=10)
+        city.resources["糧食"] = 0
+        self.assertIsNone(roll_daily_event(city, AlwaysRoll()))
+
+    def test_unaffordable_choice_changes_nothing(self) -> None:
+        city = City()
+        city.resources["黃金"] = 2
+        before = dict(city.resources)
+        resolved, _ = resolve_event(city, CARAVAN, "buy_food")
+        self.assertFalse(resolved)
+        self.assertEqual(city.resources, before)
+
+    def test_choice_applies_cost_gain_and_clamped_stability(self) -> None:
+        city = City()
+        city.resources["黃金"] = 8
+        city.stability = 99
+        resolved, _ = resolve_event(city, RAIDERS, "pay_guard")
+        self.assertTrue(resolved)
+        self.assertEqual(city.resources["黃金"], 0)
+        self.assertEqual(city.stability, 100)
+
+
+if __name__ == "__main__":
+    unittest.main()
