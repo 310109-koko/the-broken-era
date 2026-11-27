@@ -4,6 +4,7 @@ import random
 
 from .buildings import Building
 from .city import City
+from .countries import WorldDiplomacy
 from .population import food_demand
 from .resources import add, spend
 
@@ -122,19 +123,23 @@ EVENTS_BY_KEY = {event.key: event for event in
                  (CARAVAN, RAIDERS, SHORTAGE, REBELLION, DROUGHT, EPIDEMIC)}
 
 
-def roll_daily_event(city: City, rng: random.Random) -> GameEvent | None:
+def roll_daily_event(city: City, rng: random.Random,
+                     world: WorldDiplomacy | None = None) -> GameEvent | None:
     """按條件和機率抽取至多一件事件；新事件間隔至少三個遊戲日。"""
     if city.day - city.last_event_day < 3:
         return None
 
     food_warning = food_demand(city.residents) * 2
     # 事件候選依糧食危機、邊境防衛與市場條件排序；僅遍歷目前符合條件的事件。
+    border_threat = max(world.threats.values(), default=0) if world else 0
+    raid_chance = min(0.65, 0.08 + border_threat / 200)
     candidates: list[tuple[bool, float, GameEvent]] = [
         (city.resources.get("糧食", 0) <= food_warning, 0.22, SHORTAGE),
         (city.day >= 4 and city.stability < 35, 0.18, REBELLION),
         (city.day >= 5 and any(building.kind == "農田" for building in city.buildings),
          0.08, DROUGHT),
-        (city.day >= 7 and city.defense_score < 12, 0.08, RAIDERS),
+        (city.day >= 7 and (city.defense_score < 12 or border_threat >= 25),
+         raid_chance, RAIDERS),
         (any(building.kind == "市場" for building in city.buildings), 0.10, CARAVAN),
         (city.day >= 8 and city.population >= 12, 0.06, EPIDEMIC),
     ]

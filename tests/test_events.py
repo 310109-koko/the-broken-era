@@ -4,6 +4,7 @@ import unittest
 
 from src.buildings import Building
 from src.city import City
+from src.countries import create_world
 from src.events import CARAVAN, DROUGHT, EPIDEMIC, RAIDERS, REBELLION, SHORTAGE, resolve_event, roll_daily_event
 from src.population import food_demand
 from src.time_system import advance_day
@@ -31,6 +32,14 @@ class EventTests(unittest.TestCase):
         city = City(day=12)
         city.buildings = [building for building in city.buildings if building.kind != "農田"]
         self.assertIs(roll_daily_event(city, AlwaysRoll()), RAIDERS)
+
+    def test_high_world_border_threat_can_trigger_raid_against_defended_city(self) -> None:
+        city = City(day=12, defense_posture="戒備")
+        city.buildings = [building for building in city.buildings if building.kind != "農田"]
+        world = create_world()
+        nation = world.nations[0].name
+        world.threats[nation] = 70
+        self.assertIs(roll_daily_event(city, AlwaysRoll(), world), RAIDERS)
 
     def test_rebellion_is_conditioned_by_low_stability(self) -> None:
         city = City(day=12, stability=20, defense_posture="戒備")

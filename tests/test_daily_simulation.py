@@ -30,7 +30,7 @@ class DailySimulationTests(unittest.TestCase):
             advance_day(city, rng)
             advance_research(city)
             market.update(city.resources)
-            event = roll_daily_event(city, rng)
+            event = roll_daily_event(city, rng, world)
             if event:
                 affordable = next((option for option in event.options
                                    if can_afford(city.resources, option.costs)), None)

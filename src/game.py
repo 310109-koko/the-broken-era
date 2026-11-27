@@ -70,7 +70,7 @@ class Game:
                 self.market.update(self.city.resources)
                 if not research_message:
                     self.message = self.city.last_report[0] if self.city.last_report else "新的一天開始了。"
-                pending_event = roll_daily_event(self.city, self.rng)
+                pending_event = roll_daily_event(self.city, self.rng, self.world)
                 if pending_event:
                     self.map_view.set_pending_event(pending_event)
                     self.message = f"事件發生：{pending_event.title}。請選擇處置。"
