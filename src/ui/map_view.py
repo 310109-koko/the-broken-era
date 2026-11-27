@@ -49,7 +49,7 @@ class MapView:
             self.market_buttons[(resource, "buy")] = Button(pygame.Rect(916, y, 96, 34), "買入 10")
             self.market_buttons[(resource, "sell")] = Button(pygame.Rect(1020, y, 106, 34), "賣出 10")
         self.technology_buttons = {
-            name: Button(pygame.Rect(697, 273 + index * 105, 430, 42), f"研究：{name}")
+            name: Button(pygame.Rect(697, 258 + index * 82, 430, 34), f"研究：{name}")
             for index, name in enumerate(TECHNOLOGIES)
         }
 
@@ -145,13 +145,13 @@ class MapView:
         mouse = pygame.mouse.get_pos()
         # for 迴圈展示科技效果、研究成本與完成狀態，讓研究選擇有清楚的取捨資訊。
         for index, (name, spec) in enumerate(TECHNOLOGIES.items()):
-            y = 224 + index * 105
+            y = 215 + index * 82
             status = ("已完成" if name in city.researched_technologies else
                       f"{spec.days} 日　·　" + "　".join(
                           f"{resource} {display_amount(amount)}" for resource, amount in spec.costs.items()
                       ))
             self._text(surface, small_font, f"{name}　{status}"[:43], (702, y), (235, 232, 215))
-            self._text(surface, small_font, spec.description, (702, y + 24), (190, 198, 183))
+            self._text(surface, small_font, spec.description, (702, y + 21), (190, 198, 183))
             self.technology_buttons[name].draw(surface, small_font, mouse)
         self._text(surface, small_font, message[:34], (702, 594), (236, 218, 166))
 

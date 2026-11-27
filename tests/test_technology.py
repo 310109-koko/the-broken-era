@@ -1,7 +1,7 @@
 """科技成本、研究日數與效果整合的純模型測試。"""
 import unittest
 
-from src.buildings import Building, daily_building_effects
+from src.buildings import Building, construct, daily_building_effects, upgrade
 from src.city import City
 from src.technology import advance_research, start_research
 
@@ -50,6 +50,21 @@ class TechnologyTests(unittest.TestCase):
         for _ in range(4):
             advance_research(city)
         self.assertFalse(start_research(city, "市場金融")[0])
+
+    def test_building_technology_discounts_construction_and_upgrade(self) -> None:
+        city = City()
+        self.assertTrue(start_research(city, "建築工藝")[0])
+        for _ in range(4):
+            advance_research(city)
+        building, _ = construct("住宅", (1, 1), "草地", city.buildings,
+                                city.resources, city.technology_modifiers)
+        self.assertIsNotNone(building)
+        self.assertAlmostEqual(city.resources["木材"], 75 - 16 - 24 * 0.9)
+        self.assertAlmostEqual(city.resources["石材"], 35 - 12 - 10 * 0.9)
+        wood_before, stone_before = city.resources["木材"], city.resources["石材"]
+        self.assertTrue(upgrade(building, city.resources, city.technology_modifiers)[0])
+        self.assertAlmostEqual(wood_before - city.resources["木材"], 24 * 0.9)
+        self.assertAlmostEqual(stone_before - city.resources["石材"], 10 * 0.9)
 
 
 if __name__ == "__main__":

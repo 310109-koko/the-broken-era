@@ -71,26 +71,31 @@ def construction_error(kind: str, tile: tuple[int, int], terrain: str,
 
 
 def construct(kind: str, tile: tuple[int, int], terrain: str,
-              buildings: list[Building], inventory: dict[str, float]) -> tuple[Building | None, str]:
+              buildings: list[Building], inventory: dict[str, float],
+              modifiers: dict[str, float] | None = None) -> tuple[Building | None, str]:
     """通過檢查並支付成本後建造，資源不足時不改變城市。"""
     error = construction_error(kind, tile, terrain, buildings)
     if error:
         return None, error
     spec = BUILDING_TYPES[kind]
-    if not spend(inventory, spec.costs):
+    discount = max(0.0, min(0.5, (modifiers or {}).get("建造成本折扣", 0.0)))
+    costs = {resource: amount * (1.0 - discount) for resource, amount in spec.costs.items()}
+    if not spend(inventory, costs):
         return None, f"資源不足，無法建造{kind}。"
     building = Building(kind=kind, tile=tile)
     buildings.append(building)
     return building, f"已在地圖上建造{kind}。"
 
 
-def upgrade(building: Building, inventory: dict[str, float]) -> tuple[bool, str]:
+def upgrade(building: Building, inventory: dict[str, float],
+            modifiers: dict[str, float] | None = None) -> tuple[bool, str]:
     """升級建築，提高產出、住房容量或服務能力。"""
     cost_scale = 0.6 + 0.4 * building.level
     costs: dict[str, float] = {}
     # for 迴圈按目前等級計算各種升級費用，讓更高等級逐步增加資源門檻。
     for resource, amount in building.spec.costs.items():
-        costs[resource] = amount * cost_scale
+        discount = max(0.0, min(0.5, (modifiers or {}).get("建造成本折扣", 0.0)))
+        costs[resource] = amount * cost_scale * (1.0 - discount)
     if not spend(inventory, costs):
         return False, "資源不足，無法升級。"
     building.level += 1

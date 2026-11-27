@@ -147,6 +147,7 @@ class Game:
                 return
             _, self.message = construct(
                 kind, (x, y), self.tiles[y][x], self.city.buildings, self.city.resources,
+                self.city.technology_modifiers,
             )
             if self.message.startswith("已在地圖"):
                 self.map_view.clear_build_mode()
@@ -155,7 +156,7 @@ class Game:
             if building is None:
                 self.message = "請先選取一棟已建建築。"
             else:
-                _, self.message = upgrade(building, self.city.resources)
+                _, self.message = upgrade(building, self.city.resources, self.city.technology_modifiers)
         elif action == "change_defense":
             postures = ("日常", "警戒", "戒備")
             current = postures.index(self.city.defense_posture)
