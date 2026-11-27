@@ -13,7 +13,8 @@ def advance_day(city: City, rng: random.Random) -> list[str]:
     report: list[str] = []
 
     # 先計算每位居民的糧食需求並供應口糧；短缺會記錄到居民飢餓狀態。
-    demand = food_demand(city.residents)
+    rationing_active = city.rationing_days > 0
+    demand = food_demand(city.residents) * (0.75 if rationing_active else 1.0)
     available_food = city.resources.get("糧食", 0.0)
     consumed = min(demand, available_food)
     spend(city.resources, {"糧食": consumed})
@@ -22,6 +23,9 @@ def advance_day(city: City, rng: random.Random) -> list[str]:
         report.append(f"糧食短缺：需求 {demand:.1f}，供應 {consumed:.1f}")
     else:
         report.append(f"居民口糧：糧食 -{consumed:.1f}")
+    if rationing_active:
+        city.rationing_days -= 1
+        report.append(f"配給令生效：口糧需求減少 25%，剩餘 {city.rationing_days} 日")
 
     posture_costs = {
         "日常": {},

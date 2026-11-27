@@ -5,6 +5,8 @@ import unittest
 from src.buildings import Building
 from src.city import City
 from src.events import CARAVAN, RAIDERS, SHORTAGE, resolve_event, roll_daily_event
+from src.population import food_demand
+from src.time_system import advance_day
 
 
 class AlwaysRoll(random.Random):
@@ -49,6 +51,27 @@ class EventTests(unittest.TestCase):
         self.assertTrue(resolved)
         self.assertEqual(city.resources["黃金"], 0)
         self.assertEqual(city.stability, 100)
+
+    def test_ration_choice_reduces_demand_for_three_days(self) -> None:
+        city = City()
+        city.resources["糧食"] = 100
+        resolved, _ = resolve_event(city, SHORTAGE, "ration")
+        self.assertTrue(resolved)
+        self.assertEqual(city.rationing_days, 3)
+        rng = random.Random(19)
+        for expected_remaining in (2, 1, 0):
+            demand = food_demand(city.residents) * 0.75
+            food_before = city.resources["糧食"]
+            advance_day(city, rng)
+            self.assertEqual(city.rationing_days, expected_remaining)
+            self.assertAlmostEqual(city.resources["糧食"] - food_before, 14 - demand)
+
+    def test_raid_always_has_a_zero_cost_fallback(self) -> None:
+        city = City()
+        city.resources.update({"糧食": 0, "木材": 0, "黃金": 0})
+        retreat = next(option for option in RAIDERS.options if option.key == "retreat")
+        self.assertTrue(resolve_event(city, RAIDERS, retreat.key)[0])
+        self.assertEqual(city.stability, 59)
 
 
 if __name__ == "__main__":

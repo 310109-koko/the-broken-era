@@ -16,6 +16,7 @@ class EventOption:
     gains: dict[str, float]
     stability_delta: int
     result: str
+    ration_days: int = 0
 
 
 @dataclass(frozen=True)
@@ -65,8 +66,9 @@ SHORTAGE = GameEvent(
         EventOption("open_silo", "動用木料修復舊糧窖（木材 -5，糧食 +12）",
                     {"木材": 5}, {"糧食": 12}, 1,
                     "工匠修復舊糧窖，找回 12 單位封存糧食。"),
-        EventOption("ration", "發布配給令（民心 -4）", {}, {}, -4,
-                    "你發布短期配給令，城中糧食仍緊，但糧倉獲得喘息時間。"),
+        EventOption("ration", "發布三日配給令（民心 -4）", {}, {}, -4,
+                    "你發布三日配給令，口糧需求暫減 25%，城中民心略受影響。",
+                    ration_days=3),
     ),
 )
 
@@ -103,4 +105,5 @@ def resolve_event(city: City, event: GameEvent, option_key: str) -> tuple[bool, 
     for resource, amount in option.gains.items():
         add(city.resources, resource, amount)
     city.stability = max(0, min(100, city.stability + option.stability_delta))
+    city.rationing_days = max(city.rationing_days, option.ration_days)
     return True, option.result
