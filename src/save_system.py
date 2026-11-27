@@ -77,6 +77,8 @@ def _city_payload(city: City) -> dict[str, Any]:
         "defense_posture": city.defense_posture,
         "stability": city.stability,
         "rationing_days": city.rationing_days,
+        "drought_days": city.drought_days,
+        "drought_penalty": city.drought_penalty,
         "last_event_day": city.last_event_day,
         "technology_modifiers": city.technology_modifiers,
         "researched_technologies": sorted(city.researched_technologies),
@@ -183,6 +185,10 @@ def _decode_city(data: Any) -> City:
         raise SaveFormatError("目前研究資料無效。")
     if active is None and remaining != 0:
         raise SaveFormatError("沒有進行中的研究，但剩餘日數不為零。")
+    drought_days = int(row.get("drought_days", 0))
+    drought_penalty = _expect_number(row.get("drought_penalty", 0.0), "旱災減產")
+    if drought_days < 0 or drought_penalty > 1 or (drought_days == 0) != (drought_penalty == 0):
+        raise SaveFormatError("旱災持續時間或減產比例無效。")
     report = _expect_list(row.get("last_report", []), "每日紀事")
     city = City(
         name=str(row.get("name", "灰燼邊城")), day=day, resources=stock,
@@ -190,6 +196,8 @@ def _decode_city(data: Any) -> City:
         defense_posture=str(row.get("defense_posture", "日常")),
         stability=max(0, min(100, int(row.get("stability", 65)))),
         rationing_days=max(0, int(row.get("rationing_days", 0))),
+        drought_days=drought_days,
+        drought_penalty=drought_penalty,
         last_event_day=max(0, int(row.get("last_event_day", 0))),
         technology_modifiers=dict(modifiers), researched_technologies=researched,
         active_research=active, research_days_remaining=remaining,

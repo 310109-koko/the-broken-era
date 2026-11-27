@@ -17,6 +17,8 @@ class City:
     defense_posture: str = "日常"
     stability: int = 65
     rationing_days: int = 0
+    drought_days: int = 0
+    drought_penalty: float = 0.0
     last_event_day: int = 0
     technology_modifiers: dict[str, float] = field(default_factory=dict)
     researched_technologies: set[str] = field(default_factory=set)

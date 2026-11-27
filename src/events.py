@@ -17,6 +17,8 @@ class EventOption:
     stability_delta: int
     result: str
     ration_days: int = 0
+    drought_days: int = 0
+    drought_penalty: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -86,7 +88,22 @@ REBELLION = GameEvent(
     ),
 )
 
-EVENTS_BY_KEY = {event.key: event for event in (CARAVAN, RAIDERS, SHORTAGE, REBELLION)}
+DROUGHT = GameEvent(
+    key="drought",
+    title="北境旱災",
+    description="數週未雨，田地龜裂，農人請求王室援助。修渠能減輕減產，但仍需一些時日才能恢復。",
+    options=(
+        EventOption("build_canal", "修築引水渠（木材 -10、石材 -6）", {"木材": 10, "石材": 6},
+                    {}, 2, "工匠開始修築引水渠；旱害減產降低，仍會持續兩日。",
+                    drought_days=2, drought_penalty=0.1),
+        EventOption("endure_drought", "承受歉收（民心 -2）", {}, {}, -2,
+                    "你暫緩工程，農田將在乾旱中減產三日。",
+                    drought_days=3, drought_penalty=0.35),
+    ),
+)
+
+EVENTS_BY_KEY = {event.key: event for event in
+                 (CARAVAN, RAIDERS, SHORTAGE, REBELLION, DROUGHT)}
 
 
 def roll_daily_event(city: City, rng: random.Random) -> GameEvent | None:
@@ -99,6 +116,8 @@ def roll_daily_event(city: City, rng: random.Random) -> GameEvent | None:
     candidates: list[tuple[bool, float, GameEvent]] = [
         (city.resources.get("糧食", 0) <= food_warning, 0.22, SHORTAGE),
         (city.day >= 4 and city.stability < 35, 0.18, REBELLION),
+        (city.day >= 5 and any(building.kind == "農田" for building in city.buildings),
+         0.08, DROUGHT),
         (city.day >= 7 and city.defense_score < 12, 0.08, RAIDERS),
         (any(building.kind == "市場" for building in city.buildings), 0.10, CARAVAN),
     ]
@@ -121,4 +140,6 @@ def resolve_event(city: City, event: GameEvent, option_key: str) -> tuple[bool, 
         add(city.resources, resource, amount)
     city.stability = max(0, min(100, city.stability + option.stability_delta))
     city.rationing_days = max(city.rationing_days, option.ration_days)
+    city.drought_days = max(city.drought_days, option.drought_days)
+    city.drought_penalty = max(city.drought_penalty, option.drought_penalty)
     return True, option.result

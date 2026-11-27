@@ -20,6 +20,8 @@ class SaveSystemTests(unittest.TestCase):
             city = City(day=9)
             city.name = "霧河城"
             city.resources["糧食"] = 73.5
+            city.drought_days = 2
+            city.drought_penalty = 0.15
             city.residents[0].hungry_days = 2
             city.buildings[0].level = 2
             city.buildings[0].workers_assigned = 3
@@ -46,6 +48,8 @@ class SaveSystemTests(unittest.TestCase):
             self.assertEqual(loaded.city.name, "霧河城")
             self.assertEqual(loaded.city.day, 9)
             self.assertEqual(loaded.city.resources["糧食"], 73.5)
+            self.assertEqual(loaded.city.drought_days, 2)
+            self.assertEqual(loaded.city.drought_penalty, 0.15)
             self.assertEqual(loaded.city.residents[0].hungry_days, 2)
             self.assertEqual(loaded.city.buildings[0].level, 2)
             self.assertEqual(loaded.city.buildings[0].workers_assigned, 3)
@@ -86,6 +90,17 @@ class SaveSystemTests(unittest.TestCase):
             payload["city"]["buildings"].append({
                 "kind": "未知建築", "tile": [1, 1], "level": 1, "workers_assigned": 0,
             })
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaises(SaveFormatError):
+                load_game(path)
+
+    def test_inconsistent_timed_weather_state_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "save.json"
+            save_game(path, City(), create_world(), MarketState(), random.Random(1))
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            payload["city"]["drought_days"] = 2
+            payload["city"]["drought_penalty"] = 0
             path.write_text(json.dumps(payload), encoding="utf-8")
             with self.assertRaises(SaveFormatError):
                 load_game(path)

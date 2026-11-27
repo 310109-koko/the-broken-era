@@ -4,7 +4,7 @@ import unittest
 
 from src.buildings import Building
 from src.city import City
-from src.events import CARAVAN, RAIDERS, REBELLION, SHORTAGE, resolve_event, roll_daily_event
+from src.events import CARAVAN, DROUGHT, RAIDERS, REBELLION, SHORTAGE, resolve_event, roll_daily_event
 from src.population import food_demand
 from src.time_system import advance_day
 
@@ -23,11 +23,13 @@ class EventTests(unittest.TestCase):
 
     def test_caravan_requires_market_and_safe_border(self) -> None:
         city = City(day=12, defense_posture="戒備")
+        city.buildings = [building for building in city.buildings if building.kind != "農田"]
         city.buildings.append(Building("市場", (1, 1)))
         self.assertIs(roll_daily_event(city, AlwaysRoll()), CARAVAN)
 
     def test_raid_is_conditioned_by_low_defense(self) -> None:
         city = City(day=12)
+        city.buildings = [building for building in city.buildings if building.kind != "農田"]
         self.assertIs(roll_daily_event(city, AlwaysRoll()), RAIDERS)
 
     def test_rebellion_is_conditioned_by_low_stability(self) -> None:
@@ -35,6 +37,20 @@ class EventTests(unittest.TestCase):
         self.assertIs(roll_daily_event(city, AlwaysRoll()), REBELLION)
         self.assertTrue(resolve_event(city, REBELLION, "relief_gold")[0])
         self.assertEqual(city.stability, 26)
+
+    def test_drought_reduces_farm_output_for_selected_duration(self) -> None:
+        city = City(day=12)
+        self.assertIs(roll_daily_event(city, AlwaysRoll()), DROUGHT)
+        self.assertTrue(resolve_event(city, DROUGHT, "endure_drought")[0])
+        self.assertEqual(city.drought_days, 3)
+        rng = random.Random(31)
+        for expected_remaining in (2, 1, 0):
+            demand = food_demand(city.residents)
+            food_before = city.resources["糧食"]
+            advance_day(city, rng)
+            self.assertAlmostEqual(city.resources["糧食"] - food_before, 14 * 0.65 - demand)
+            self.assertEqual(city.drought_days, expected_remaining)
+        self.assertEqual(city.drought_penalty, 0)
 
     def test_event_cooldown_prevents_daily_chain(self) -> None:
         city = City(day=12, last_event_day=10)

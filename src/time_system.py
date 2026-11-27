@@ -56,12 +56,22 @@ def advance_day(city: City, rng: random.Random) -> list[str]:
 
     # 巢狀 for 依序把居民分配給建築所需職位；人口與建築改變時，職業會跟著更新。
     assign_workers(city.residents, city.buildings)
+    farm_modifiers = dict(city.technology_modifiers)
+    if city.drought_days > 0:
+        farm_modifiers["糧食產量加成"] = (
+            farm_modifiers.get("糧食產量加成", 0.0) - city.drought_penalty
+        )
     shortages, production = daily_building_effects(
-        city.buildings, city.resources, city.technology_modifiers,
+        city.buildings, city.resources, farm_modifiers,
     )
     report.extend(shortages)
     if production:
         report.append("建築生產：" + "、".join(production))
+    if city.drought_days > 0:
+        city.drought_days -= 1
+        report.append(f"旱害持續：農田減產 {city.drought_penalty:.0%}，剩餘 {city.drought_days} 日")
+        if city.drought_days == 0:
+            city.drought_penalty = 0.0
 
     city.day += 1
     city.last_report = report
