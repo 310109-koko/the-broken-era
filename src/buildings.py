@@ -97,7 +97,8 @@ def upgrade(building: Building, inventory: dict[str, float]) -> tuple[bool, str]
     return True, f"{building.kind}升至 Lv.{building.level}。"
 
 
-def daily_building_effects(buildings: list[Building], inventory: dict[str, float]) -> tuple[list[str], list[str]]:
+def daily_building_effects(buildings: list[Building], inventory: dict[str, float],
+                           modifiers: dict[str, float] | None = None) -> tuple[list[str], list[str]]:
     """依序支付維護，再按工作人力比例生產，回傳停工與產出摘要。"""
     shortages: list[str] = []
     production_notes: list[str] = []
@@ -118,6 +119,8 @@ def daily_building_effects(buildings: list[Building], inventory: dict[str, float
         level_multiplier = 1.0 + 0.5 * (building.level - 1)
         for resource, base_amount in spec.production.items():
             amount = base_amount * level_multiplier * worker_ratio
+            if resource == "糧食" and modifiers:
+                amount *= 1.0 + modifiers.get("糧食產量加成", 0.0)
             add(inventory, resource, amount)
             production_notes.append(f"{resource} +{amount:.1f}")
     return shortages, production_notes

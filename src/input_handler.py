@@ -15,4 +15,6 @@ def action_for(event: pygame.event.Event) -> str | None:
         return "toggle_world_map"
     if event.type == pygame.KEYDOWN and event.key == pygame.K_m:
         return "toggle_market"
+    if event.type == pygame.KEYDOWN and event.key == pygame.K_t:
+        return "toggle_technology"
     return None

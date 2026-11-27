@@ -11,6 +11,7 @@ from .events import resolve_event, roll_daily_event
 from .input_handler import action_for
 from .npc import advance_nations
 from .time_system import advance_day
+from .technology import advance_research, start_research
 from .world import create_map
 from .ui.menu import MenuView
 from .ui.map_view import MapView
@@ -59,8 +60,13 @@ class Game:
                     self.message = "請先選擇事件處置，再推進下一日。"
                     return
                 advance_day(self.city, self.rng)
+                research_message = advance_research(self.city)
+                if research_message:
+                    self.city.last_report.append(research_message)
+                    self.message = research_message
                 self.market.update(self.city.resources)
-                self.message = self.city.last_report[0] if self.city.last_report else "新的一天開始了。"
+                if not research_message:
+                    self.message = self.city.last_report[0] if self.city.last_report else "新的一天開始了。"
                 pending_event = roll_daily_event(self.city, self.rng)
                 if pending_event:
                     self.map_view.set_pending_event(pending_event)
@@ -80,6 +86,9 @@ class Game:
             elif action == "toggle_market":
                 self.map_view.toggle_market()
                 self.message = "已開啟市場面板。" if self.map_view.market_mode else "已返回城市面板。"
+            elif action == "toggle_technology":
+                self.map_view.toggle_technology()
+                self.message = "已開啟學院研究面板。" if self.map_view.technology_mode else "已返回城市面板。"
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 result = self.map_view.click(event.pos, self.tiles, self.world)
                 if result:
@@ -170,3 +179,5 @@ class Game:
                 if resolved:
                     self.city.last_report.insert(0, self.message)
                     self.map_view.set_pending_event(None)
+        elif action == "start_research":
+            _, self.message = start_research(self.city, str(result["technology"]))

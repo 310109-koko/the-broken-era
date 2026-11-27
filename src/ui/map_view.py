@@ -9,6 +9,7 @@ from ..events import GameEvent
 from ..population import house_capacity
 from ..region_map import PLAYER_REGION, WorldTile, create_world_map
 from ..resources import display_amount
+from ..technology import TECHNOLOGIES
 from ..world import COLORS
 from .widgets import Button
 
@@ -20,6 +21,7 @@ class MapView:
         self.diplomacy_mode = False
         self.world_map_mode = False
         self.market_mode = False
+        self.technology_mode = False
         self.pending_event: GameEvent | None = None
         self.event_buttons: list[Button] = []
         self.selected_country: str | None = None
@@ -46,6 +48,10 @@ class MapView:
             y = 242 + index * 53
             self.market_buttons[(resource, "buy")] = Button(pygame.Rect(916, y, 96, 34), "買入 10")
             self.market_buttons[(resource, "sell")] = Button(pygame.Rect(1020, y, 106, 34), "賣出 10")
+        self.technology_buttons = {
+            name: Button(pygame.Rect(697, 273 + index * 105, 430, 42), f"研究：{name}")
+            for index, name in enumerate(TECHNOLOGIES)
+        }
 
     def draw(self, surface: pygame.Surface, font: pygame.font.Font, small_font: pygame.font.Font,
              city: City, tiles: list[list[str]], message: str, world: WorldDiplomacy,
@@ -54,9 +60,10 @@ class MapView:
         pygame.draw.rect(surface, (42, 51, 49), (30, 24, 1140, 82), border_radius=8)
         self._text(surface, font, f"{city.name}  ·  第 {city.day} 日", (52, 39), (239, 226, 193))
         tab_name = ("外交" if self.diplomacy_mode else "市場" if self.market_mode
+                    else "學院" if self.technology_mode
                     else "世界" if self.world_map_mode else "城市")
         self._text(surface, small_font,
-                   f"空白鍵：結算一天  |  W：世界地圖  D：外交  M：市場  |  Esc：回主選單",
+                   f"空白鍵：結算一天  |  W：世界地圖  D：外交  M：市場  T：研究  |  Esc：回主選單",
                    (54, 76), (190, 198, 183))
 
         if self.world_map_mode:
@@ -70,6 +77,8 @@ class MapView:
             self._draw_diplomacy_panel(surface, font, small_font, world, message)
         elif self.market_mode:
             self._draw_market_panel(surface, small_font, city, world, market, message)
+        elif self.technology_mode:
+            self._draw_technology_panel(surface, small_font, city, message)
         elif self.world_map_mode:
             self._draw_world_panel(surface, small_font, message, world)
         else:
@@ -122,6 +131,29 @@ class MapView:
         # for 迴圈繪製可用處置，讓事件持續等待玩家作出明確決定。
         for button in self.event_buttons:
             button.draw(surface, small_font, mouse)
+
+    def _draw_technology_panel(self, surface: pygame.Surface, small_font: pygame.font.Font,
+                               city: City, message: str) -> None:
+        self._text(surface, small_font, "學院研究", (702, 158), (224, 208, 164))
+        if city.active_research:
+            self._text(surface, small_font,
+                       f"研究中：{city.active_research}　尚需 {city.research_days_remaining} 日",
+                       (702, 190), (247, 220, 133))
+        else:
+            self._text(surface, small_font, "選擇一項研究；研究會在每日結算時推進。",
+                       (702, 190), (190, 198, 183))
+        mouse = pygame.mouse.get_pos()
+        # for 迴圈展示科技效果、研究成本與完成狀態，讓研究選擇有清楚的取捨資訊。
+        for index, (name, spec) in enumerate(TECHNOLOGIES.items()):
+            y = 224 + index * 105
+            status = ("已完成" if name in city.researched_technologies else
+                      f"{spec.days} 日　·　" + "　".join(
+                          f"{resource} {display_amount(amount)}" for resource, amount in spec.costs.items()
+                      ))
+            self._text(surface, small_font, f"{name}　{status}"[:43], (702, y), (235, 232, 215))
+            self._text(surface, small_font, spec.description, (702, y + 24), (190, 198, 183))
+            self.technology_buttons[name].draw(surface, small_font, mouse)
+        self._text(surface, small_font, message[:34], (702, 594), (236, 218, 166))
 
     def _draw_city_map(self, surface: pygame.Surface, small_font: pygame.font.Font,
                        city: City, tiles: list[list[str]]) -> None:
@@ -324,6 +356,12 @@ class MapView:
                 if button.clicked(position):
                     return {"action": "resolve_event", "option": self.pending_event.options[index].key}
             return None
+        if self.technology_mode:
+            # for 迴圈將研究按鈕映射成科技名稱，資源驗證與進度由科技系統負責。
+            for name, button in self.technology_buttons.items():
+                if button.clicked(position):
+                    return {"action": "start_research", "technology": name}
+            return None
         if self.diplomacy_mode:
             if self.trade_button.clicked(position):
                 return {"action": "diplomacy", "kind": "trade", "nation": self.selected_country}
@@ -378,15 +416,25 @@ class MapView:
     def toggle_diplomacy(self) -> None:
         self.diplomacy_mode = not self.diplomacy_mode
         self.market_mode = False
+        self.technology_mode = False
         self.build_mode = None
 
     def toggle_world_map(self) -> None:
         self.world_map_mode = not self.world_map_mode
         self.market_mode = False
+        self.technology_mode = False
         self.build_mode = None
 
     def toggle_market(self) -> None:
         self.market_mode = not self.market_mode
+        self.diplomacy_mode = False
+        self.world_map_mode = False
+        self.technology_mode = False
+        self.build_mode = None
+
+    def toggle_technology(self) -> None:
+        self.technology_mode = not self.technology_mode
+        self.market_mode = False
         self.diplomacy_mode = False
         self.world_map_mode = False
         self.build_mode = None

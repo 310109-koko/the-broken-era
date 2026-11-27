@@ -52,7 +52,9 @@ def advance_day(city: City, rng: random.Random) -> list[str]:
 
     # 巢狀 for 依序把居民分配給建築所需職位；人口與建築改變時，職業會跟著更新。
     assign_workers(city.residents, city.buildings)
-    shortages, production = daily_building_effects(city.buildings, city.resources)
+    shortages, production = daily_building_effects(
+        city.buildings, city.resources, city.technology_modifiers,
+    )
     report.extend(shortages)
     if production:
         report.append("建築生產：" + "、".join(production))

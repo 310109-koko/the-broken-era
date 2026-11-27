@@ -19,6 +19,9 @@ class City:
     rationing_days: int = 0
     last_event_day: int = 0
     technology_modifiers: dict[str, float] = field(default_factory=dict)
+    researched_technologies: set[str] = field(default_factory=set)
+    active_research: str | None = None
+    research_days_remaining: int = 0
     last_report: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -38,4 +41,6 @@ class City:
             if building.kind == "兵營":
                 score += building.level * 8 + building.workers_assigned * 2
         posture_bonus = {"日常": 0, "警戒": 5, "戒備": 12}
-        return score + posture_bonus.get(self.defense_posture, 0)
+        return score + posture_bonus.get(self.defense_posture, 0) + int(
+            self.technology_modifiers.get("防衛加成", 0)
+        )
