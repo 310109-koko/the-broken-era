@@ -4,7 +4,7 @@ import unittest
 
 from src.buildings import Building
 from src.city import City
-from src.events import CARAVAN, RAIDERS, SHORTAGE, resolve_event, roll_daily_event
+from src.events import CARAVAN, RAIDERS, REBELLION, SHORTAGE, resolve_event, roll_daily_event
 from src.population import food_demand
 from src.time_system import advance_day
 
@@ -29,6 +29,12 @@ class EventTests(unittest.TestCase):
     def test_raid_is_conditioned_by_low_defense(self) -> None:
         city = City(day=12)
         self.assertIs(roll_daily_event(city, AlwaysRoll()), RAIDERS)
+
+    def test_rebellion_is_conditioned_by_low_stability(self) -> None:
+        city = City(day=12, stability=20, defense_posture="戒備")
+        self.assertIs(roll_daily_event(city, AlwaysRoll()), REBELLION)
+        self.assertTrue(resolve_event(city, REBELLION, "relief_gold")[0])
+        self.assertEqual(city.stability, 26)
 
     def test_event_cooldown_prevents_daily_chain(self) -> None:
         city = City(day=12, last_event_day=10)

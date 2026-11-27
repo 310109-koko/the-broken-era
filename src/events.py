@@ -72,7 +72,21 @@ SHORTAGE = GameEvent(
     ),
 )
 
-EVENTS_BY_KEY = {event.key: event for event in (CARAVAN, RAIDERS, SHORTAGE)}
+REBELLION = GameEvent(
+    key="rebellion",
+    title="城中民變",
+    description="糧價與連日徵調引發城民不滿，集會已聚集在王城廣場。你的處置會影響城市穩定。",
+    options=(
+        EventOption("relief_grain", "開倉發糧 18（民心 +10）", {"糧食": 18}, {}, 10,
+                    "你下令開倉賑濟，集會逐漸散去，城市穩定度提升。"),
+        EventOption("relief_gold", "以黃金補助街區 8（民心 +6）", {"黃金": 8}, {}, 6,
+                    "王室補助安撫了幾個街區，緊張局勢暫時緩和。"),
+        EventOption("refuse", "拒絕讓步（民心 -8）", {}, {}, -8,
+                    "你拒絕讓步，集會散去，但民眾對王室更加不滿。"),
+    ),
+)
+
+EVENTS_BY_KEY = {event.key: event for event in (CARAVAN, RAIDERS, SHORTAGE, REBELLION)}
 
 
 def roll_daily_event(city: City, rng: random.Random) -> GameEvent | None:
@@ -84,6 +98,7 @@ def roll_daily_event(city: City, rng: random.Random) -> GameEvent | None:
     # 事件候選依糧食危機、邊境防衛與市場條件排序；僅遍歷目前符合條件的事件。
     candidates: list[tuple[bool, float, GameEvent]] = [
         (city.resources.get("糧食", 0) <= food_warning, 0.22, SHORTAGE),
+        (city.day >= 4 and city.stability < 35, 0.18, REBELLION),
         (city.day >= 7 and city.defense_score < 12, 0.08, RAIDERS),
         (any(building.kind == "市場" for building in city.buildings), 0.10, CARAVAN),
     ]
