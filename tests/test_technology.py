@@ -66,6 +66,15 @@ class TechnologyTests(unittest.TestCase):
         self.assertAlmostEqual(wood_before - city.resources["木材"], 24 * 0.9)
         self.assertAlmostEqual(stone_before - city.resources["石材"], 10 * 0.9)
 
+    def test_herbal_medicine_research_adds_medical_efficiency(self) -> None:
+        city = City()
+        city.resources["木材"] = 100
+        city.resources["黃金"] = 100
+        self.assertTrue(start_research(city, "草藥療法")[0])
+        for _ in range(4):
+            advance_research(city)
+        self.assertEqual(city.technology_modifiers["醫療效率"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

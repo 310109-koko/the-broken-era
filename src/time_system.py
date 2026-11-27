@@ -73,6 +73,24 @@ def advance_day(city: City, rng: random.Random) -> list[str]:
         if city.drought_days == 0:
             city.drought_penalty = 0.0
 
+    if city.sick_residents > 0:
+        hospital_capacity = sum(
+            min(building.workers_assigned, building.workers_required)
+            for building in city.buildings if building.kind == "醫院"
+        )
+        hospital_capacity += int(city.technology_modifiers.get("醫療效率", 0))
+        treated = min(city.sick_residents, max(1, hospital_capacity))
+        city.sick_residents -= treated
+        report.append(f"醫療照護：{treated} 位病患康復，尚有 {city.sick_residents} 位")
+        if city.epidemic_days > 0:
+            city.stability = max(0, city.stability - 1)
+            city.epidemic_days -= 1
+            if city.epidemic_days == 0:
+                city.sick_residents = 0
+                report.append("灰熱病疫情已受控")
+    elif city.epidemic_days > 0:
+        city.epidemic_days = 0
+
     city.day += 1
     city.last_report = report
     return report

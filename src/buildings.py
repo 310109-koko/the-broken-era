@@ -40,9 +40,11 @@ BUILDING_TYPES: dict[str, BuildingSpec] = {
     "市場": BuildingSpec("市場", {"木材": 22, "石材": 14, "黃金": 8}, {}, {"黃金": 0.25}, 2, ("草地", "荒地")),
 }
 
-# 第二與第三階段先開放已接上人口、資源或防務的建築；醫院和市場待事件/經濟系統完成。
+# 從規格表挑選已接上遊戲效果的建築，避免 UI 顯示尚未實作的選項。
 # 生成式迴圈從規格表挑選目前已實作的建築，避免 UI 顯示尚未接上功能的選項。
-ACTIVE_BUILDINGS = {kind: BUILDING_TYPES[kind] for kind in ("農田", "伐木場", "採石場", "鐵礦場", "住宅", "兵營", "市場")}
+ACTIVE_BUILDINGS = {kind: BUILDING_TYPES[kind] for kind in (
+    "農田", "伐木場", "採石場", "鐵礦場", "住宅", "兵營", "醫院", "市場",
+)}
 
 
 def building_at(buildings: list[Building], tile: tuple[int, int]) -> Building | None:

@@ -19,6 +19,8 @@ class EventOption:
     ration_days: int = 0
     drought_days: int = 0
     drought_penalty: float = 0.0
+    sick_count: int = 0
+    epidemic_days: int = 0
 
 
 @dataclass(frozen=True)
@@ -102,8 +104,22 @@ DROUGHT = GameEvent(
     ),
 )
 
+EPIDEMIC = GameEvent(
+    key="epidemic",
+    title="灰熱病蔓延",
+    description="城內出現高燒與咳嗽病例。醫師請求隔離病患，避免疫情擴大。",
+    options=(
+        EventOption("isolate", "隔離病患（民心 -3）", {}, {}, -3,
+                    "病患移入隔離所；疫情再持續兩日。", sick_count=5, epidemic_days=2),
+        EventOption("treat", "購買藥材治療（黃金 -12）", {"黃金": 12}, {}, 1,
+                    "醫師以藥材治療病患；疫情持續一日。", sick_count=3, epidemic_days=1),
+        EventOption("ignore", "暫不處置（民心 -1）", {}, {}, -1,
+                    "病例仍在城中傳播；疫情持續四日。", sick_count=8, epidemic_days=4),
+    ),
+)
+
 EVENTS_BY_KEY = {event.key: event for event in
-                 (CARAVAN, RAIDERS, SHORTAGE, REBELLION, DROUGHT)}
+                 (CARAVAN, RAIDERS, SHORTAGE, REBELLION, DROUGHT, EPIDEMIC)}
 
 
 def roll_daily_event(city: City, rng: random.Random) -> GameEvent | None:
@@ -120,6 +136,7 @@ def roll_daily_event(city: City, rng: random.Random) -> GameEvent | None:
          0.08, DROUGHT),
         (city.day >= 7 and city.defense_score < 12, 0.08, RAIDERS),
         (any(building.kind == "市場" for building in city.buildings), 0.10, CARAVAN),
+        (city.day >= 8 and city.population >= 12, 0.06, EPIDEMIC),
     ]
     for eligible, chance, event in candidates:
         if eligible and rng.random() < chance:
@@ -142,4 +159,6 @@ def resolve_event(city: City, event: GameEvent, option_key: str) -> tuple[bool, 
     city.rationing_days = max(city.rationing_days, option.ration_days)
     city.drought_days = max(city.drought_days, option.drought_days)
     city.drought_penalty = max(city.drought_penalty, option.drought_penalty)
+    city.sick_residents = min(city.population, city.sick_residents + option.sick_count)
+    city.epidemic_days = max(city.epidemic_days, option.epidemic_days)
     return True, option.result

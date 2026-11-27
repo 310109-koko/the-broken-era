@@ -4,7 +4,7 @@ import unittest
 
 from src.buildings import Building
 from src.city import City
-from src.events import CARAVAN, DROUGHT, RAIDERS, REBELLION, SHORTAGE, resolve_event, roll_daily_event
+from src.events import CARAVAN, DROUGHT, EPIDEMIC, RAIDERS, REBELLION, SHORTAGE, resolve_event, roll_daily_event
 from src.population import food_demand
 from src.time_system import advance_day
 
@@ -51,6 +51,24 @@ class EventTests(unittest.TestCase):
             self.assertAlmostEqual(city.resources["糧食"] - food_before, 14 * 0.65 - demand)
             self.assertEqual(city.drought_days, expected_remaining)
         self.assertEqual(city.drought_penalty, 0)
+
+    def test_epidemic_treatment_and_hospital_recover_patients(self) -> None:
+        city = City(day=12, defense_posture="戒備")
+        city.buildings = [building for building in city.buildings
+                           if building.kind not in {"農田", "市場"}]
+        self.assertIs(roll_daily_event(city, AlwaysRoll()), EPIDEMIC)
+        self.assertTrue(resolve_event(city, EPIDEMIC, "treat")[0])
+        self.assertEqual(city.sick_residents, 3)
+        advance_day(city, random.Random(5))
+        self.assertEqual(city.sick_residents, 0)
+        self.assertEqual(city.epidemic_days, 0)
+
+    def test_hospital_building_treats_more_patients_per_day(self) -> None:
+        from src.buildings import Building
+        city = City(day=12, sick_residents=5, epidemic_days=3)
+        city.buildings.append(Building("醫院", (1, 1), workers_assigned=2))
+        advance_day(city, random.Random(5))
+        self.assertEqual(city.sick_residents, 3)
 
     def test_event_cooldown_prevents_daily_chain(self) -> None:
         city = City(day=12, last_event_day=10)

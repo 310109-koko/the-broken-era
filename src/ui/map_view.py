@@ -294,6 +294,9 @@ class MapView:
                    (702, 344), (193, 203, 180))
         instruction = f"放置：{self.build_mode}（點地圖格）" if self.build_mode else "選建築後點地圖格建造"
         self._text(surface, small_font, instruction, (702, 362), (247, 220, 133))
+        health_status = (f"灰熱病：{city.sick_residents} 位病患／剩 {city.epidemic_days} 日"
+                         if city.epidemic_days else "城內健康：目前無疫情")
+        self._text(surface, small_font, health_status, (702, 377), (210, 170, 132))
 
         # for 迴圈逐一繪製建造選項，玩家可按成本和地形選擇城市發展方向。
         mouse = pygame.mouse.get_pos()

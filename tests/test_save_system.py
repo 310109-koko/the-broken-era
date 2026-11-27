@@ -22,6 +22,8 @@ class SaveSystemTests(unittest.TestCase):
             city.resources["糧食"] = 73.5
             city.drought_days = 2
             city.drought_penalty = 0.15
+            city.sick_residents = 4
+            city.epidemic_days = 2
             city.residents[0].hungry_days = 2
             city.buildings[0].level = 2
             city.buildings[0].workers_assigned = 3
@@ -50,6 +52,8 @@ class SaveSystemTests(unittest.TestCase):
             self.assertEqual(loaded.city.resources["糧食"], 73.5)
             self.assertEqual(loaded.city.drought_days, 2)
             self.assertEqual(loaded.city.drought_penalty, 0.15)
+            self.assertEqual(loaded.city.sick_residents, 4)
+            self.assertEqual(loaded.city.epidemic_days, 2)
             self.assertEqual(loaded.city.residents[0].hungry_days, 2)
             self.assertEqual(loaded.city.buildings[0].level, 2)
             self.assertEqual(loaded.city.buildings[0].workers_assigned, 3)
@@ -101,6 +105,16 @@ class SaveSystemTests(unittest.TestCase):
             payload = json.loads(path.read_text(encoding="utf-8"))
             payload["city"]["drought_days"] = 2
             payload["city"]["drought_penalty"] = 0
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaises(SaveFormatError):
+                load_game(path)
+
+    def test_inconsistent_epidemic_state_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "save.json"
+            save_game(path, City(), create_world(), MarketState(), random.Random(1))
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            payload["city"]["sick_residents"] = 1
             path.write_text(json.dumps(payload), encoding="utf-8")
             with self.assertRaises(SaveFormatError):
                 load_game(path)
